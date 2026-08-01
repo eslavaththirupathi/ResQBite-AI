@@ -1,80 +1,43 @@
-# 🍲 ResQBite AI — Smart AI-Powered Surplus Food Rescue Ecosystem
+# 🍲 ResQBite AI
+### *Smart Food Rescue, Powered by AI*
 
-[![React](https://img.shields.io/badge/React-19.0.0-blue.svg)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.0.0-646CFF.svg)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-v4.0-06B6D4.svg)](https://tailwindcss.com/)
-[![Node.js](https://img.shields.io/badge/Node.js-Express-green.svg)](https://nodejs.org/)
-[![Gemini AI](https://img.shields.io/badge/Google_Gemini-2.0_Flash-4285F4.svg)](https://ai.google.dev/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-
-> **Empowering Zero Hunger & Food Waste Reduction through Multimodal Computer Vision.**
-> ResQBite AI leverages Google Gemini 2.0 Vision to inspect surplus food quality in real-time, evaluate packaging integrity, calculate estimated shelf life, and seamlessly route edible surplus from caterers/donors to nearby verified NGOs.
+> **Our Motive:** No fresh food should go to waste when someone is going hungry. We use simple AI technology to connect people with extra food to local NGOs in real-time.
 
 ---
 
-## 📌 Executive Summary
+## 🌟 Why ResQBite AI Matters
 
-Food insecurity and food waste represent a dual challenge globally. **ResQBite AI** bridges the gap between surplus food generators (events, restaurants, caterers) and relief organizations (NGOs, community kitchens) by introducing automated, real-time AI visual quality inspection.
+Every single day, tons of good, delicious food from events, parties, and restaurants gets thrown away just because connecting with local shelters takes too long. 
 
-By analyzing food images uploaded by donors, our system instantly verifies whether an item is edible food vs. non-food, assigns a quantitative **Freshness Score (0–100)**, predicts remaining safe consumption hours, and routes dispatch requests to local NGOs ordered by proximity and capacity.
-
----
-
-## ✨ Key Features
-
-### 📸 1. Multimodal AI Freshness Inspection
-* **Real-time Gemini 2.0 Flash Integration:** Conducts visual quality assessment on raw food images.
-* **Non-Food Rejection Guard:** Automatically detects non-food items (appliances, objects, tools) and prevents invalid dispatch listings.
-* **Key Metrics Extracted:**
-  * Dish Identification & Classification (e.g., Rice, Curry, Bakery, Mixed Meals).
-  * Freshness & Hygiene Score ($0 - 100$).
-  * Estimated Safe Shelf Life (in Hours).
-  * Container & Packaging Integrity Evaluation (Excellent, Good, Fair, Poor).
-  * AI Certainty / Confidence Percentage.
-
-### 🚛 2. Smart NGO Routing & Dispatch Hub
-* **Broadcast Feed:** Real-time stream of verified surplus donations available for claim.
-* **Single-Click Claim System:** Enables NGOs to accept and initiate pickup in seconds.
-* **Live Status Lifecycle Tracker:** Tracks listings through states: `PENDING_AI` $\rightarrow$ `WAITING_FOR_NGO` $\rightarrow$ `ACCEPTED` $\rightarrow$ `PICKUP_IN_PROGRESS` $\rightarrow$ `COMPLETED`.
-
-### 📊 3. UN SDG Impact & System Oversight Analytics
-* **Environmental Impact Metrics:** Calculates saved food weight (kg), estimated meals delivered, $CO_2$ emissions averted, and virtual water conserved.
-* **Transparent Audit Trail:** Immutable system logs documenting donor actions, AI verifications, and NGO claim timestamps.
+**ResQBite AI changes that in seconds:**
+* 📸 **Snap a Photo:** Upload a quick photo of surplus food.
+* 🤖 **AI Quality Check:** Our AI double-checks if the food is fresh, safe, and packaged properly.
+* 🚚 **Fast NGO Pickup:** nearby verified NGOs get an instant alert to claim and pick up the food!
 
 ---
 
-## 🛠️ Tech Stack & Architecture
+## 🎨 What Makes It Special?
 
-### Frontend
-* **Core:** React 19, TypeScript, Vite 6
-* **Styling:** Tailwind CSS v4, Lucide React (Icons), Framer Motion (Animations)
-* **API Client:** Axios
-
-### Backend
-* **Runtime:** Node.js (ES Modules)
-* **Framework:** Express.js
-* **AI Model Engine:** `@google/genai` (Google Gen AI SDK targeting `gemini-2.0-flash`)
-* **Utilities:** CORS, Dotenv
+* 🟢 **Instant Freshness Rating:** Gives a simple score from **0 to 100** so NGOs know the food is safe to eat.
+* 🛡️ **Non-Food Filter:** Prevents mistakes by rejecting pictures of non-food items (like boxes or tools).
+* 📍 **Smart NGO Matching:** Finds the closest local team so food arrives warm and fast.
+* 🌍 **Real Earth Impact:** Tracks how many **meals saved**, **$CO_2$ reduced**, and **water protected**!
 
 ---
 
-## 📁 Repository Structure
+## 🛠️ Built With
 
-```text
-RESQBITE-AI/
-├── frontend/                     # React 19 + Vite Single Page Application
-│   ├── src/
-│   │   ├── components/           # Modular UI Components (Navbar, Footer, FreshnessGauge, etc.)
-│   │   ├── pages/                # Main Views (Home, Donate, DonorHub, NGOHub, Admin)
-│   │   ├── services/             # API Client & Gemini Service Layer
-│   │   ├── types/                # TypeScript Interfaces & Enums
-│   │   ├── App.tsx               # Root State Manager & Router
-│   │   └── main.tsx              # Application Entry Point
-│   ├── package.json
-│   ├── tsconfig.json             # TypeScript Configuration with `@/*` Aliases
-│   └── vite.config.ts            # Vite Setup + API Proxy Configurations
-│
-└── backend/                      # Node.js Express REST API
-    ├── server.js                 # Primary Express App & Gemini Integration
-    ├── .env                      # Environment Variables (Port & Gemini API Key)
-    └── package.json
+* 💻 **Frontend:** React + Vite + Tailwind CSS *(Fast, smooth & responsive)*
+* ⚙️ **Backend:** Node.js + Express *(Simple & reliable)*
+* 🧠 **AI Brain:** Google Gemini Vision *(Smart visual inspection)*
+
+---
+
+## ⚡ Quick Setup Guide
+
+### 1️⃣ Get the Backend Running
+```bash
+cd backend
+npm install
+# Add your GEMINI_API_KEY in backend/.env
+npm run dev
