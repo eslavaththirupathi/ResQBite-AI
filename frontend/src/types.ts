@@ -42,31 +42,31 @@ export type DonationStatus =
 export interface NGO {
   id: string;
   organization_name: string;
-  registration_number: string;
+  registration_number?: string;
   contact_person: string;
-  email: string;
+  email?: string;
   phone: string;
   address: string;
   city: string;
-  state: string;
-  latitude: number;
-  longitude: number;
-  accepted_food_types: string[];
+  state?: string;
+  latitude?: number;
+  longitude?: number;
+  accepted_food_types?: string[];
   capacity_per_day_kg: number;
-  rating: number;
-  status: 'Approved' | 'Pending' | 'Suspended';
-  response_time_mins: number;
-  active_pickups_today: number;
-  verified: boolean;
+  rating?: number | string;
+  status?: 'Approved' | 'Pending' | 'Suspended';
+  response_time_mins?: number;
+  active_pickups_today?: number;
+  verified?: boolean;
   distance_km?: number;
 }
 
 export interface ImpactMetrics {
   meals_saved: number;
   food_saved_kg: number;
-  co2_saved_kg: number;
-  water_saved_liters: number;
-  impact_score: number;
+  co2_saved_kg?: number;
+  water_saved_liters?: number;
+  impact_score?: number;
 }
 
 export interface Donation {
@@ -80,31 +80,33 @@ export interface Donation {
   estimated_weight_kg: number;
   pickup_address: string;
   city: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   notes?: string;
   image_url: string;
   status: DonationStatus;
-  ai_analysis: AIAnalysisResult;
+  ai_analysis?: AIAnalysisResult;
   assigned_ngo?: NGO;
   recommended_ngos?: NGO[];
-  created_at: string;
-  updated_at: string;
+  created_at?: string;
+  updated_at?: string;
   pickup_window?: string;
-  impact: ImpactMetrics;
+  impact?: ImpactMetrics;
 }
 
 export interface PlatformStats {
-  total_donations: number;
-  completed_donations: number;
-  pending_donations: number;
-  total_meals_saved: number;
-  total_food_saved_kg: number;
-  total_co2_saved_kg: number;
-  total_water_saved_liters: number;
-  active_ngos: number;
-  active_donors: number;
-  ai_accuracy_rate: number;
+  total_donations?: number;
+  completed_donations?: number;
+  pending_donations?: number;
+  total_meals_saved?: number;
+  total_food_saved_kg?: number;
+  total_co2_saved_kg?: number;
+  co2_saved_kg?: number;
+  total_water_saved_liters?: number;
+  water_saved_liters?: number;
+  active_ngos?: number;
+  active_donors?: number;
+  ai_accuracy_rate?: number;
 }
 
 export interface AuditLog {

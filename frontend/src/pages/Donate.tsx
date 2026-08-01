@@ -73,7 +73,7 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
     'Cooked fresh 2 hours ago for corporate event. Kept in sealed hot containers.'
   );
 
-  // Handle image file drop/select
+  // Handle image file upload
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -91,7 +91,29 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
     }
   };
 
-  // Analyze Food Image via Backend Express Service
+  // Convert image URL to Base64 via Canvas (CORS safe)
+  const imageUrlToBase64 = async (url: string): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'Anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0);
+          resolve(canvas.toDataURL('image/jpeg'));
+        } else {
+          reject(new Error('Canvas context error'));
+        }
+      };
+      img.onerror = () => reject(new Error('Image load failed'));
+      img.src = url;
+    });
+  };
+
+  // Analyze Food Image via Express Backend
   const analyzeFoodImage = async () => {
     if (!selectedImage) return;
 
@@ -102,18 +124,20 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
     try {
       let base64Data = selectedImage;
 
-      // If sample image URL, fetch & convert to base64
       if (selectedImage.startsWith('http')) {
-        const response = await fetch(selectedImage);
-        const blob = await response.blob();
-        base64Data = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(blob);
-        });
+        try {
+          base64Data = await imageUrlToBase64(selectedImage);
+        } catch {
+          const res = await fetch(selectedImage);
+          const blob = await res.blob();
+          base64Data = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(blob);
+          });
+        }
       }
 
-      // FIXED: Prepended API_BASE_URL to point to Express Backend
       const apiRes = await fetch(`${API_BASE_URL}/api/v1/analyze/upload`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -136,13 +160,13 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
       }
     } catch (err: any) {
       console.error('Analysis error:', err);
-      setAnalysisError(err.message || 'Failed to inspect food image. Ensure backend is running.');
+      setAnalysisError(err.message || 'Failed to inspect food image. Ensure backend is active.');
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  // Submit Donation to Express API
+  // Submit Donation Form
   const handleConfirmDonation = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -152,7 +176,6 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
     }
 
     try {
-      // FIXED: Prepended API_BASE_URL to point to Express Backend
       const response = await fetch(`${API_BASE_URL}/api/v1/donations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -181,47 +204,47 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
         alert(data.error?.message || 'Failed to submit donation.');
       }
     } catch (err: any) {
-      alert('Network error submitting donation. Check server connection.');
+      alert('Network error submitting donation. Please check backend connection.');
     }
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-10">
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-10">
       {/* Top Banner */}
-      <div className="text-center space-y-3 max-w-2xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+      <div className="text-center space-y-2 sm:space-y-3 max-w-2xl mx-auto">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] sm:text-xs font-bold">
           <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
           DONATE FOOD IN 60 SECONDS
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+        <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
           Food Rescue & AI Inspection
         </h1>
-        <p className="text-sm text-slate-600">
+        <p className="text-xs sm:text-sm text-slate-600">
           Upload a clear photo of your surplus food. Gemini AI inspects freshness, estimates
           remaining shelf life, and broadcasts to nearby NGOs instantly.
         </p>
       </div>
 
       {/* Main Card Container */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xl space-y-8">
-        {/* Step 1: Image Upload / Select */}
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-slate-200/90 shadow-xl space-y-6 sm:space-y-8">
+        {/* Step 1: Image Selection */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-600 text-white text-[11px] sm:text-xs font-bold flex items-center justify-center shrink-0">
                 1
               </span>
               Upload Food Image
             </h3>
-            <span className="text-xs text-slate-500 font-medium">
-              Supports JPG, PNG, WEBP (Max 10MB)
+            <span className="text-[10px] sm:text-xs text-slate-500 font-medium hidden sm:inline">
+              JPG, PNG, WEBP (Max 10MB)
             </span>
           </div>
 
-          {/* Preset quick test images */}
+          {/* Quick Test Samples */}
           <div className="space-y-2">
             <p className="text-xs font-semibold text-slate-700">Quick Test Samples:</p>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="flex sm:grid sm:grid-cols-5 gap-2 sm:gap-3 overflow-x-auto pb-2 sm:pb-0 scrollbar-none">
               {SAMPLE_TEST_IMAGES.map((sample, idx) => (
                 <button
                   key={idx}
@@ -231,14 +254,14 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
                     setAiResult(null);
                     setAnalysisError(null);
                   }}
-                  className={`group relative rounded-xl overflow-hidden border-2 text-left transition-all ${
+                  className={`group relative rounded-xl overflow-hidden border-2 text-left transition-all shrink-0 w-28 sm:w-auto ${
                     selectedImage === sample.url
                       ? 'border-emerald-600 ring-2 ring-emerald-500/20'
-                      : 'border-slate-200 opacity-70 hover:opacity-100'
+                      : 'border-slate-200 opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <img src={sample.url} alt={sample.name} className="w-full h-16 object-cover" />
-                  <div className="p-1.5 bg-slate-900/80 backdrop-blur-xs text-[10px] text-white font-medium truncate">
+                  <img src={sample.url} alt={sample.name} className="w-full h-14 sm:h-16 object-cover" />
+                  <div className="p-1 bg-slate-900/80 backdrop-blur-xs text-[9px] sm:text-[10px] text-white font-medium truncate">
                     {sample.name}
                   </div>
                 </button>
@@ -246,8 +269,8 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
             </div>
           </div>
 
-          {/* Drag & Drop File Upload Area */}
-          <div className="relative border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center hover:border-emerald-500 transition-colors bg-slate-50/60">
+          {/* Upload Area */}
+          <div className="relative border-2 border-dashed border-slate-300 rounded-2xl p-4 sm:p-6 text-center hover:border-emerald-500 transition-colors bg-slate-50/60">
             <input
               type="file"
               accept="image/*"
@@ -255,7 +278,7 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             />
             {selectedImage ? (
-              <div className="flex flex-col sm:flex-row items-center gap-6">
+              <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
                 <div className="w-full sm:w-48 aspect-video rounded-xl overflow-hidden border border-slate-200 shadow-xs relative">
                   <img
                     src={selectedImage}
@@ -263,42 +286,43 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
                     className="w-full h-full object-cover"
                   />
                 </div>
-                <div className="text-left space-y-1">
-                  <p className="text-sm font-bold text-slate-900">Image Selected</p>
-                  <p className="text-xs text-slate-500">Ready for Gemini AI inspection.</p>
+                <div className="text-center sm:text-left space-y-1">
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">Image Selected</p>
+                  <p className="text-[11px] sm:text-xs text-slate-500">Ready for Gemini AI inspection.</p>
                   <span className="inline-block text-xs font-semibold text-emerald-600 hover:underline cursor-pointer">
-                    Click to replace file
+                    Click or tap to replace file
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="space-y-3 py-4">
-                <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                  <Upload className="w-6 h-6" />
+              <div className="space-y-2 sm:space-y-3 py-3">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                  <Upload className="w-5 h-5 sm:w-6 sm:h-6" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-slate-900">Drag & Drop Food Photo Here</p>
-                  <p className="text-xs text-slate-500 mt-1">or click to browse from device</p>
+                  <p className="text-xs sm:text-sm font-bold text-slate-900">Upload Food Photo</p>
+                  <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5">Drag & drop or tap to browse</p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* AI Trigger Button */}
+          {/* AI Analysis Trigger */}
           {selectedImage && !aiResult && !isAnalyzing && (
             <button
               onClick={analyzeFoodImage}
-              className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.99]"
+              className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.99]"
             >
-              <Sparkles className="w-5 h-5 text-green-200 animate-pulse" />
+              <Sparkles className="w-4 h-4 text-green-200 animate-pulse" />
               <span>Analyze Food with Gemini AI</span>
             </button>
           )}
         </div>
 
-        {/* Step 2: AI Scanning / Results */}
+        {/* Scan Animation */}
         {isAnalyzing && <ScanAnimation imagePreview={selectedImage} />}
 
+        {/* Error State */}
         {analysisError && (
           <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
@@ -315,11 +339,12 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
           </div>
         )}
 
+        {/* AI Results */}
         {aiResult && (
-          <div className="space-y-6 pt-4 border-t border-slate-200">
+          <div className="space-y-5 pt-4 border-t border-slate-200">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-600 text-white text-[11px] sm:text-xs font-bold flex items-center justify-center shrink-0">
                   2
                 </span>
                 Gemini AI Inspection Report
@@ -332,7 +357,6 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
               </button>
             </div>
 
-            {/* Freshness Gauge Component */}
             <FreshnessGauge
               score={aiResult.freshness_score}
               shelfLifeHours={aiResult.estimated_shelf_life_hours}
@@ -341,12 +365,11 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
               isFood={aiResult.is_food}
             />
 
-            {/* AI Summary Banner */}
             {aiResult.is_food ? (
               <div className="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 text-sm">{aiResult.food_name}</span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-bold text-[11px]">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white font-bold text-[10px] sm:text-[11px]">
                     Category: {aiResult.category}
                   </span>
                 </div>
@@ -355,7 +378,7 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
             ) : (
               <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-1">
                 <p className="font-bold flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-red-600" />
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
                   Non-Food / Unsafe Item Detected
                 </p>
                 <p>{aiResult.reason}</p>
@@ -364,11 +387,11 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
           </div>
         )}
 
-        {/* Step 3: Confirmation Form & NGO Recommendations */}
+        {/* Step 3: Dispatch Form */}
         {aiResult && aiResult.is_food && (
-          <form onSubmit={handleConfirmDonation} className="space-y-6 pt-4 border-t border-slate-200">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">
+          <form onSubmit={handleConfirmDonation} className="space-y-5 pt-4 border-t border-slate-200">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+              <span className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-600 text-white text-[11px] sm:text-xs font-bold flex items-center justify-center shrink-0">
                 3
               </span>
               Confirm Donation & Pickup Details
@@ -376,9 +399,7 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Donor Name / Business
-                </label>
+                <label className="block font-semibold text-slate-700 mb-1">Donor Name / Business</label>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
@@ -452,9 +473,7 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Estimated Weight (kg)
-                </label>
+                <label className="block font-semibold text-slate-700 mb-1">Estimated Weight (kg)</label>
                 <input
                   type="number"
                   min="1"
@@ -476,49 +495,47 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Special Handling Notes
-                </label>
+                <label className="block font-semibold text-slate-700 mb-1">Special Handling Notes</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
-                  placeholder="e.g., Kept warm in stainless steel trays, please bring thermal bags."
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                  placeholder="e.g., Kept warm in stainless steel containers"
                 />
               </div>
             </div>
 
-            {/* Smart NGO Recommendation Teaser */}
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+            {/* NGO Recommendation Box */}
+            <div className="bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                   <Building2 className="w-4 h-4 text-emerald-600" />
                   Recommended Nearby NGOs (Auto-Matched)
                 </span>
                 <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                  3 NGOs Available
+                  3 Available
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 bg-white rounded-xl border border-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="p-2.5 bg-white rounded-xl border border-slate-200">
                   <p className="font-bold text-slate-900">Annamrita Foundation</p>
-                  <p className="text-slate-500 text-[11px]">1.2 km • 15 min response</p>
+                  <p className="text-slate-500 text-[10px]">1.2 km • 15 min response</p>
                 </div>
-                <div className="p-3 bg-white rounded-xl border border-slate-200">
+                <div className="p-2.5 bg-white rounded-xl border border-slate-200">
                   <p className="font-bold text-slate-900">Robin Hood Army</p>
-                  <p className="text-slate-500 text-[11px]">2.8 km • 20 min response</p>
+                  <p className="text-slate-500 text-[10px]">2.8 km • 20 min response</p>
                 </div>
-                <div className="p-3 bg-white rounded-xl border border-slate-200">
+                <div className="p-2.5 bg-white rounded-xl border border-slate-200">
                   <p className="font-bold text-slate-900">Feeding India</p>
-                  <p className="text-slate-500 text-[11px]">4.1 km • 10 min response</p>
+                  <p className="text-slate-500 text-[10px]">4.1 km • 10 min response</p>
                 </div>
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full py-4 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.99]"
+              className="w-full py-3.5 sm:py-4 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.99]"
             >
               <CheckCircle2 className="w-5 h-5" />
               <span>Confirm & Dispatch Donation Request</span>
@@ -531,12 +548,12 @@ export const Donate: React.FC<DonateProps> = ({ onDonationCreated, onNavigate })
       {confirmedDonation && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-inner">
-              <CheckCircle2 className="w-8 h-8" />
+            <div className="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-inner">
+              <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
 
             <div className="text-center space-y-2">
-              <h3 className="text-2xl font-extrabold text-slate-900">Donation Request Created!</h3>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">Donation Request Created!</h3>
               <p className="text-xs text-slate-600">
                 Your surplus food donation{' '}
                 <span className="font-bold text-slate-900">#{confirmedDonation.id}</span> has been
