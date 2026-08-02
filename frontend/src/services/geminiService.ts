@@ -1,45 +1,79 @@
-// Dynamic Express Backend URL
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+import { GoogleGenAI, Type, Schema } from '@google/genai';
 
-export interface AIInspectionResponse {
-  is_food: boolean;
-  food_name: string;
-  category: string;
-  freshness_score: number;
-  estimated_shelf_life_hours: number;
-  packaging_quality: string;
-  confidence: number;
-  reason: string;
-  estimated_quantity?: string;
+// Initialize Google Gen AI client
+const ai = new GoogleGenAI({
+  apiKey: import.meta.env.VITE_GEMINI_API_KEY || '',
+});
+
+export interface DetailedAnalysis {
+  isFood: boolean;
+  foodCategory?: string;
+  freshnessScore?: number;
+  safetyStatus?: string;
+  estimatedShelfLife?: string;
+  rejectionReason?: string;
 }
 
-/**
- * Sends a Base64 image payload to the Express backend for Gemini AI Vision analysis.
- * Keeps the Gemini API key strictly secure on the server side.
- */
-export async function analyzeFoodImageWithGemini(imageBase64: string): Promise<AIInspectionResponse> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/analyze/upload`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+// -------------------------------------------------------------
+// STEP 1: Progressive Fast Check (Is it food or not?)
+// -------------------------------------------------------------
+export async function progressiveStep1_CheckIsFood(base64Image: string): Promise<boolean> {
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: [
+      {
+        text: "STRICT FILTER: Is this image showing edible food, raw produce, or beverages? Reply with ONLY the word 'YES' or 'NO'. If it shows non-food items (clothing, shoes, electronics, paper, furniture, animals, people without food), reply 'NO'.",
       },
-      body: JSON.stringify({ imageBase64 }),
-    });
+      {
+        inlineData: {
+          mimeType: 'image/jpeg',
+          data: base64Image.replace(/^data:image\/\w+;base64,/, ''),
+        },
+      },
+    ],
+  });
 
-    if (!response.ok) {
-      throw new Error(`Server inspection failed with status ${response.status}`);
-    }
+  const text = response.text?.trim().toUpperCase() || '';
+  return text.includes('YES');
+}
 
-    const result = await response.json();
+// -------------------------------------------------------------
+// STEP 2: Deep Analysis (Quality, Freshness & Safety)
+// -------------------------------------------------------------
+const AnalysisSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    isFood: { type: Type.BOOLEAN },
+    foodCategory: { type: Type.STRING },
+    freshnessScore: { type: Type.INTEGER },
+    safetyStatus: { type: Type.STRING },
+    estimatedShelfLife: { type: Type.STRING },
+    rejectionReason: { type: Type.STRING },
+  },
+  required: ['isFood'],
+};
 
-    if (result.success && result.data) {
-      return result.data as AIInspectionResponse;
-    } else {
-      throw new Error(result.error?.message || 'Gemini Vision AI analysis failed.');
-    }
-  } catch (error: any) {
-    console.error('Error in analyzeFoodImageWithGemini service:', error);
-    throw new Error(error.message || 'Failed to inspect image via Express AI backend.');
-  }
+export async function progressiveStep2_AnalyzeQuality(base64Images: string[]): Promise<DetailedAnalysis> {
+  const imageParts = base64Images.map((img) => ({
+    inlineData: {
+      mimeType: 'image/jpeg',
+      data: img.replace(/^data:image\/\w+;base64,/, ''),
+    },
+  }));
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: [
+      {
+        text: 'Evaluate the food image(s). Provide the food category, calculate a freshness score (0-100), give safety status (e.g. Safe to Consume, Requires Refrigeration), and estimated remaining shelf life.',
+      },
+      ...imageParts,
+    ],
+    config: {
+      responseMimeType: 'application/json',
+      responseSchema: AnalysisSchema,
+    },
+  });
+
+  return JSON.parse(response.text || '{}');
 }

@@ -1,235 +1,175 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { Donation, NGO, PlatformStats } from './types';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { Home } from './pages/Home';
 import { Donate } from './pages/Donate';
-import { DonorDashboard } from './pages/DonorDashboard';
 import { NGODashboard } from './pages/NGODashboard';
+import { DonorDashboard } from './pages/DonorDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
-import { Donation, NGO, PlatformStats, AuditLog } from './types';
 
-// Dynamic API Base URL configured for Render deployment / Local Express
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+const API_BASE = '/api/v1';
 
-export default function App() {
+export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>('home');
   const [donations, setDonations] = useState<Donation[]>([]);
   const [ngos, setNgos] = useState<NGO[]>([]);
   const [stats, setStats] = useState<PlatformStats>({
-    total_donations: 124,
-    pending_donations: 8,
-    completed_donations: 116,
-    total_meals_saved: 4820,
-    total_food_saved_kg: 1928,
+    total_donations: 1,
+    pending_donations: 1,
+    completed_donations: 0,
+    total_meals_saved: 30,
+    total_food_saved_kg: 12,
+    total_co2_saved_kg: 18,
+    total_water_saved_liters: 13800,
+    active_ngos: 2,
+    active_donors: 1,
   });
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
 
-  // Fetch live operational data from Express backend on mount
+  // Fetch initial data on mount
   useEffect(() => {
-    const fetchServerData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const [donRes, ngoRes, statsRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/v1/donations`),
-          fetch(`${API_BASE_URL}/api/v1/ngo`),
-          fetch(`${API_BASE_URL}/api/v1/analytics`),
-        ]);
-
-        if (donRes.ok) {
-          const donData = await donRes.json();
-          if (donData.success && Array.isArray(donData.data)) {
-            setDonations(donData.data);
-          }
-        }
-
-        if (ngoRes.ok) {
-          const ngoData = await ngoRes.json();
-          if (ngoData.success && Array.isArray(ngoData.data)) {
-            setNgos(ngoData.data);
-          }
-        }
-
-        if (statsRes.ok) {
-          const statsData = await statsRes.json();
-          if (statsData.success && statsData.data) {
-            setStats(statsData.data);
-          }
-        }
-      } catch (err: any) {
-        console.error('Failed to communicate with live Express backend:', err);
-        setError('Connected using local fallback. Ensure backend on Render is active.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchServerData();
+    fetchInitialData();
   }, []);
 
-  // Handle new donation creation via API
-  const handleDonationCreated = async (newDonation: Donation) => {
+  const fetchInitialData = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/donations`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newDonation),
-      });
-
-      const responseData = await res.json();
-      const savedDonation = responseData.success ? responseData.data : newDonation;
-
-      setDonations((prev) => [savedDonation, ...prev]);
-      setStats((prev) => ({
-        ...prev,
-        total_donations: (prev.total_donations || 0) + 1,
-        pending_donations: (prev.pending_donations || 0) + 1,
-        total_meals_saved: (prev.total_meals_saved || 0) + (savedDonation.impact?.meals_saved || 20),
-        total_food_saved_kg: (prev.total_food_saved_kg || 0) + (savedDonation.estimated_weight_kg || 10),
-      }));
-
-      setAuditLogs((prev) => [
-        {
-          id: `log-${Date.now()}`,
-          action: 'Donation Created',
-          actor: savedDonation.donor_name || 'Anonymous Donor',
-          role: 'Donor',
-          details: `Donation #${savedDonation.id} created (${savedDonation.food_name}).`,
-          timestamp: new Date().toISOString(),
-        },
-        ...prev,
+      const [donRes, ngoRes, statRes] = await Promise.all([
+        axios.get(`${API_BASE}/donations`),
+        axios.get(`${API_BASE}/ngo`),
+        axios.get(`${API_BASE}/analytics`),
       ]);
-    } catch (e) {
-      console.error('Error broadcasting donation to server:', e);
+
+      if (donRes.data?.success) setDonations(donRes.data.data);
+      if (ngoRes.data?.success) setNgos(ngoRes.data.data);
+      if (statRes.data?.success) setStats(statRes.data.data);
+    } catch (err) {
+      console.warn('API connection offline or proxy pending; using local state fallback.');
+    }
+  };
+
+  // Direct food donation handler (no AI scan layer)
+  const handleDonationCreated = async (formData: any) => {
+    try {
+      const res = await axios.post(`${API_BASE}/donations`, formData);
+      if (res.data?.success) {
+        setDonations((prev) => [res.data.data, ...prev]);
+        fetchInitialData();
+      }
+    } catch (err) {
+      // Offline fallback
+      const newDonation: Donation = {
+        id: `don-${Date.now()}`,
+        ...formData,
+        status: 'WAITING_FOR_NGO',
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
       setDonations((prev) => [newDonation, ...prev]);
     }
   };
 
-  // Handle NGO donation status updates via API
-  const handleUpdateStatus = async (donationId: string, newStatus: string, ngoId?: string) => {
+  // NGO Claim Donation handler
+  const handleAcceptDonation = async (donationId: string, ngoName: string) => {
     try {
-      await fetch(`${API_BASE_URL}/api/v1/donations/${donationId}/status`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus, ngo_id: ngoId }),
+      await axios.put(`${API_BASE}/donations/${donationId}/status`, {
+        status: 'ACCEPTED',
+        ngo_name: ngoName,
       });
-
+      fetchInitialData();
+    } catch (err) {
       setDonations((prev) =>
-        prev.map((d) => {
-          if (d.id === donationId) {
-            const assignedNGO = ngoId ? ngos.find((n) => n.id === ngoId) : d.assigned_ngo;
-            return {
-              ...d,
-              status: newStatus as any,
-              assigned_ngo: assignedNGO || d.assigned_ngo,
-              updated_at: new Date().toISOString(),
-            };
-          }
-          return d;
-        })
+        prev.map((d) =>
+          d.id === donationId
+            ? { ...d, status: 'ACCEPTED', assigned_ngo: { organization_name: ngoName } }
+            : d
+        )
       );
-
-      if (newStatus === 'COMPLETED') {
-        setStats((prev) => ({
-          ...prev,
-          pending_donations: Math.max(0, (prev.pending_donations || 1) - 1),
-          completed_donations: (prev.completed_donations || 0) + 1,
-        }));
-      }
-    } catch (e) {
-      console.error('Failed to update donation status on backend:', e);
     }
   };
 
-  // Handle NGO Registration via API
+  // Update Status handler (for Donor/Admin view)
+  const handleUpdateStatus = async (donationId: string, newStatus: any) => {
+    try {
+      await axios.put(`${API_BASE}/donations/${donationId}/status`, {
+        status: newStatus,
+      });
+      fetchInitialData();
+    } catch (err) {
+      setDonations((prev) =>
+        prev.map((d) => (d.id === donationId ? { ...d, status: newStatus } : d))
+      );
+    }
+  };
+
+  // Register New Partner NGO handler
   const handleRegisterNGO = async (ngoData: any) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/ngo`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(ngoData),
-      });
-
-      const data = await res.json();
-      if (data.success && data.data) {
-        setNgos((prev) => [data.data, ...prev]);
-      } else {
-        const fallbackNgo = { ...ngoData, id: `ngo-${Date.now()}`, rating: '4.9' };
-        setNgos((prev) => [fallbackNgo, ...prev]);
+      const res = await axios.post(`${API_BASE}/ngo`, ngoData);
+      if (res.data?.success) {
+        setNgos((prev) => [res.data.data, ...prev]);
       }
-    } catch (e) {
-      console.error('Failed to register NGO on server:', e);
-      const fallbackNgo = { ...ngoData, id: `ngo-${Date.now()}`, rating: '4.9' };
-      setNgos((prev) => [fallbackNgo, ...prev]);
+    } catch (err) {
+      const newNgo: NGO = {
+        id: `ngo-${Date.now()}`,
+        ...ngoData,
+        rating: 5.0,
+        status: 'Approved',
+        verified: true,
+      };
+      setNgos((prev) => [newNgo, ...prev]);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900 selection:bg-emerald-500 selection:text-white">
-      {/* Top Navigation Bar */}
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         onOpenDonate={() => setActiveTab('donate')}
       />
 
-      {/* Warning Bar (shows briefly if backend is waking up from free tier sleep) */}
-      {error && (
-        <div className="bg-amber-500 text-white text-[11px] font-semibold py-1.5 px-4 text-center shadow-inner">
-          ⚡ {error}
-        </div>
-      )}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8">
+        {activeTab === 'home' && (
+          <Home
+            stats={stats}
+            onNavigateToDonate={() => setActiveTab('donate')}
+            onNavigateToNGO={() => setActiveTab('ngo-portal')}
+          />
+        )}
 
-      {/* Main View Router */}
-      <main className="flex-1">
-        {loading ? (
-          <div className="flex flex-col items-center justify-center h-64 text-slate-500">
-            <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-            <p className="text-xs sm:text-sm font-medium">Connecting to ResQBite Backend...</p>
-          </div>
-        ) : (
-          <>
-            {activeTab === 'home' && <Home stats={stats} onNavigate={setActiveTab} />}
+        {activeTab === 'donate' && (
+          <Donate
+            onDonationCreated={handleDonationCreated}
+            onNavigateToNGO={() => setActiveTab('ngo-portal')}
+          />
+        )}
 
-            {activeTab === 'donate' && (
-              <Donate onDonationCreated={handleDonationCreated} onNavigate={setActiveTab} />
-            )}
+        {(activeTab === 'ngo-portal' || activeTab === 'ngo-dashboard') && (
+          <NGODashboard
+            donations={donations}
+            ngos={ngos}
+            onAcceptDonation={handleAcceptDonation}
+            onRegisterNGO={handleRegisterNGO}
+          />
+        )}
 
-            {activeTab === 'donor-dashboard' && (
-              <DonorDashboard
-                donations={donations}
-                onUpdateStatus={(id, st) => handleUpdateStatus(id, st)}
-                onNavigate={setActiveTab}
-              />
-            )}
+        {activeTab === 'donor-dashboard' && (
+          <DonorDashboard
+            donations={donations}
+            onUpdateStatus={handleUpdateStatus}
+            onNavigateToDonate={() => setActiveTab('donate')}
+          />
+        )}
 
-            {/* Supports both 'ngo-portal' and 'ngo-dashboard' keys */}
-            {(activeTab === 'ngo-portal' || activeTab === 'ngo-dashboard') && (
-              <NGODashboard
-                donations={donations}
-                ngos={ngos}
-                onAcceptDonation={(donId, ngoId) => handleUpdateStatus(donId, 'ACCEPTED', ngoId)}
-                onCompletePickup={(donId) => handleUpdateStatus(donId, 'COMPLETED')}
-                onRegisterNGO={handleRegisterNGO}
-              />
-            )}
-
-            {activeTab === 'admin' && (
-              <AdminDashboard
-                stats={stats}
-                auditLogs={auditLogs}
-                ngos={ngos}
-                donations={donations}
-              />
-            )}
-          </>
+        {activeTab === 'admin' && (
+          <AdminDashboard stats={stats} donations={donations} ngos={ngos} />
         )}
       </main>
 
-      {/* Global Footer */}
-      <Footer onNavigate={setActiveTab} />
+      <Footer />
     </div>
   );
-}
+};
+
+export default App;

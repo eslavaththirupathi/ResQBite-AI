@@ -1,257 +1,234 @@
 import React, { useState } from 'react';
-import { PlatformStats, AuditLog, NGO, Donation } from '../types';
+import { PlatformStats, Donation, NGO } from '../types';
 import {
-  Cpu,
-  Activity,
-  Building2,
-  Server,
-  Sparkles,
   ShieldCheck,
+  Building2,
+  Utensils,
+  Leaf,
+  Droplets,
+  Activity,
+  MapPin,
+  Search,
+  Users
 } from 'lucide-react';
+import { StatusBadge } from '../components/StatusBadge';
 
 interface AdminDashboardProps {
   stats: PlatformStats;
-  auditLogs: AuditLog[];
-  ngos: NGO[];
   donations: Donation[];
+  ngos: NGO[];
 }
 
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({
-  stats,
-  auditLogs = [],
-  ngos = [],
-  donations = [],
-}) => {
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'LOGS' | 'NGOS'>('OVERVIEW');
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ stats, donations, ngos }) => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'ngos' | 'listings'>('overview');
+  const [ngoSearch, setNgoSearch] = useState('');
 
-  // Safe fallback metrics
-  const waterLiters = stats?.total_water_saved_liters ?? stats?.water_saved_liters ?? 2217000;
-  const co2Saved = stats?.total_co2_saved_kg ?? stats?.co2_saved_kg ?? 2892;
-  const mealsSaved = stats?.total_meals_saved ?? 4820;
-  const foodSavedKg = stats?.total_food_saved_kg ?? 1928;
-  const accuracyRate = stats?.ai_accuracy_rate ?? 98.4;
-  const activeNgosCount = stats?.active_ngos ?? ngos.length;
+  const filteredNgos = ngos.filter(
+    (n) =>
+      n.organization_name.toLowerCase().includes(ngoSearch.toLowerCase()) ||
+      n.city.toLowerCase().includes(ngoSearch.toLowerCase())
+  );
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
-      {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 sm:pb-6 border-b border-slate-200">
+    <div className="space-y-8 py-6 max-w-7xl mx-auto px-4 sm:px-6">
+      {/* 1. Admin Header */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Admin & Governance
-            </h1>
-            <span className="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 border border-purple-200 shrink-0">
-              Control Panel
+          <div className="flex items-center gap-2">
+            <span className="p-2 rounded-xl bg-slate-900 text-white">
+              <ShieldCheck className="w-5 h-5" />
             </span>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                Platform Impact & System Oversight
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                Monitor system-wide UN SDG metrics, active NGO registrations, and live dispatch logs.
+              </p>
+            </div>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            System health, Gemini AI inspection performance, audit logs, and environmental metrics.
-          </p>
         </div>
 
-        {/* Mobile-Responsive Tab Switcher */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto scrollbar-none w-full md:w-auto">
+        {/* Tab Switcher */}
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
           <button
-            onClick={() => setActiveTab('OVERVIEW')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-              activeTab === 'OVERVIEW'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+            onClick={() => setActiveTab('overview')}
+            className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeTab === 'overview' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            System Metrics
+            Metrics Overview
           </button>
           <button
-            onClick={() => setActiveTab('LOGS')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-              activeTab === 'LOGS'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+            onClick={() => setActiveTab('ngos')}
+            className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeTab === 'ngos' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            AI Audit Logs ({auditLogs.length})
+            NGO Registry ({ngos.length})
           </button>
           <button
-            onClick={() => setActiveTab('NGOS')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-              activeTab === 'NGOS'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+            onClick={() => setActiveTab('listings')}
+            className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeTab === 'listings' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Approved NGOs ({ngos.length})
+            All Listings ({donations.length})
           </button>
         </div>
       </div>
 
-      {/* OVERVIEW TAB */}
-      {activeTab === 'OVERVIEW' && (
-        <div className="space-y-6 sm:space-y-8">
-          {/* Health Banners */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
-            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-semibold">Backend Server</p>
-                <p className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">
-                  Express + Node.js ESM
-                </p>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 mt-1">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Active & Operational
+      {activeTab === 'overview' && (
+        <>
+          {/* 2. Environmental & Social Impact Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">Food Rescued</span>
+                <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                  <Utensils className="w-4 h-4" />
                 </span>
               </div>
-              <div className="p-2.5 sm:p-3 rounded-xl bg-slate-100 text-slate-700 shrink-0">
-                <Server className="w-5 h-5" />
-              </div>
+              <p className="text-2xl sm:text-3xl font-black text-slate-900">{stats.total_food_saved_kg} kg</p>
+              <p className="text-[11px] text-emerald-700 font-semibold">~{stats.total_meals_saved} meals provided</p>
             </div>
 
-            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-semibold">AI Vision Engine</p>
-                <p className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">
-                  Gemini Flash Vision
-                </p>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-600 mt-1">
-                  <Sparkles className="w-3 h-3 text-purple-500" />
-                  {accuracyRate}% Accuracy
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">CO₂ Emissions Saved</span>
+                <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                  <Leaf className="w-4 h-4" />
                 </span>
               </div>
-              <div className="p-2.5 sm:p-3 rounded-xl bg-purple-100 text-purple-700 shrink-0">
-                <Cpu className="w-5 h-5" />
-              </div>
+              <p className="text-2xl sm:text-3xl font-black text-slate-900">{stats.total_co2_saved_kg} kg</p>
+              <p className="text-[11px] text-slate-500 font-medium">Prevented landfill decomposition</p>
             </div>
 
-            <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-semibold">Active NGO Partners</p>
-                <p className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">
-                  {activeNgosCount} Registered
-                </p>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 mt-1">
-                  Verified Local Units
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">Virtual Water Conserved</span>
+                <span className="p-2 rounded-xl bg-blue-50 text-blue-600">
+                  <Droplets className="w-4 h-4" />
                 </span>
               </div>
-              <div className="p-2.5 sm:p-3 rounded-xl bg-blue-100 text-blue-700 shrink-0">
-                <Building2 className="w-5 h-5" />
+              <p className="text-2xl sm:text-3xl font-black text-slate-900">{stats.total_water_saved_liters.toLocaleString()} L</p>
+              <p className="text-[11px] text-slate-500 font-medium">Embedded agricultural water</p>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">Active Partners</span>
+                <span className="p-2 rounded-xl bg-purple-50 text-purple-600">
+                  <Users className="w-4 h-4" />
+                </span>
               </div>
+              <p className="text-2xl sm:text-3xl font-black text-slate-900">{stats.active_ngos} NGOs</p>
+              <p className="text-[11px] text-slate-500 font-medium">Operating in local network</p>
             </div>
           </div>
 
-          {/* Impact Breakdown Card */}
-          <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-900 p-6 sm:p-8 rounded-2xl sm:rounded-3xl text-white shadow-lg space-y-6">
-            <div>
-              <h3 className="text-base sm:text-lg font-bold">Total Environmental Impact Breakdown</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Automated carbon and water offset metrics calculated using standardized coefficients.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 text-xs">
-              <div className="p-3.5 sm:p-4 rounded-xl bg-white/10 backdrop-blur-xs border border-white/10 space-y-1">
-                <span className="text-slate-300 font-medium">Meals Delivered</span>
-                <p className="text-xl sm:text-2xl font-extrabold text-white">
-                  {mealsSaved.toLocaleString()}
-                </p>
-              </div>
-              <div className="p-3.5 sm:p-4 rounded-xl bg-white/10 backdrop-blur-xs border border-white/10 space-y-1">
-                <span className="text-slate-300 font-medium">Food Rescued</span>
-                <p className="text-xl sm:text-2xl font-extrabold text-white">
-                  {foodSavedKg.toLocaleString()} kg
-                </p>
-              </div>
-              <div className="p-3.5 sm:p-4 rounded-xl bg-white/10 backdrop-blur-xs border border-white/10 space-y-1">
-                <span className="text-slate-300 font-medium">CO₂ Avoided</span>
-                <p className="text-xl sm:text-2xl font-extrabold text-emerald-400">
-                  {co2Saved.toLocaleString()} kg
-                </p>
-              </div>
-              <div className="p-3.5 sm:p-4 rounded-xl bg-white/10 backdrop-blur-xs border border-white/10 space-y-1">
-                <span className="text-slate-300 font-medium">Water Saved</span>
-                <p className="text-xl sm:text-2xl font-extrabold text-teal-400">
-                  {(waterLiters / 1000).toFixed(0)}k L
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* AUDIT LOGS TAB */}
-      {activeTab === 'LOGS' && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-          <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="font-bold text-slate-900 text-xs sm:text-sm">System Audit Stream</h3>
-            <span className="text-[10px] sm:text-xs text-slate-500 font-medium">
-              Real-time AI & API events
-            </span>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {auditLogs.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-500">
-                No audit logs available yet.
-              </div>
-            ) : (
-              auditLogs.map((log) => (
-                <div
-                  key={log.id}
-                  className="p-4 flex items-start gap-3 sm:gap-4 hover:bg-slate-50/80 transition-colors"
-                >
-                  <div className="p-2 rounded-xl bg-slate-100 text-slate-700 shrink-0 mt-0.5">
-                    <Activity className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="space-y-1 text-xs min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-slate-900">{log.action}</span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">
-                        {log.role}: {log.actor}
-                      </span>
+          {/* 3. Operational Activity Feed */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Activity className="w-5 h-5 text-emerald-600" /> Recent System Audit Logs
+            </h2>
+            <div className="divide-y divide-slate-100">
+              {donations.slice(0, 5).map((d) => (
+                <div key={d.id} className="py-3 flex items-center justify-between gap-4 text-xs">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                    <div>
+                      <p className="font-bold text-slate-800">{d.donor_name} listed {d.food_name}</p>
+                      <p className="text-slate-400 text-[11px]">Category: {d.category} • {d.quantity}</p>
                     </div>
-                    <p className="text-slate-600 break-words">{log.details}</p>
-                    <p className="text-[10px] text-slate-400">
-                      {new Date(log.timestamp).toLocaleString()}
-                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <StatusBadge status={d.status} />
                   </div>
                 </div>
-              ))
-            )}
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      {activeTab === 'ngos' && (
+        <div className="space-y-4">
+          <div className="relative max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Filter NGO by name or city..."
+              value={ngoSearch}
+              onChange={(e) => setNgoSearch(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filteredNgos.map((ngo) => (
+              <div key={ngo.id} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-bold text-slate-900 text-base">{ngo.organization_name}</h3>
+                    <p className="text-xs text-slate-500">Reg #: {ngo.registration_number}</p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+                    Verified Partner
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl">
+                  <div>
+                    <p className="text-slate-400 font-medium">Contact Person</p>
+                    <p className="font-semibold text-slate-800">{ngo.contact_person}</p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400 font-medium">Daily Capacity</p>
+                    <p className="font-semibold text-slate-800">{ngo.capacity_per_day_kg} kg/day</p>
+                  </div>
+                </div>
+
+                <div className="space-y-1 text-xs text-slate-600">
+                  <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-slate-400" /> {ngo.address}, {ngo.city}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* APPROVED NGOS TAB */}
-      {activeTab === 'NGOS' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {ngos.map((ngo) => (
-            <div
-              key={ngo.id}
-              className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="font-bold text-slate-900 text-sm truncate">
-                  {ngo.organization_name}
-                </h4>
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] shrink-0 flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" />
-                  Approved
-                </span>
-              </div>
-              <p className="text-slate-500 truncate">
-                {ngo.address}, {ngo.city}
-              </p>
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Contact:</span>
-                  <span className="font-bold text-slate-800">{ngo.contact_person}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Daily Capacity:</span>
-                  <span className="font-bold text-slate-800">{ngo.capacity_per_day_kg} kg</span>
-                </div>
-              </div>
-            </div>
-          ))}
+      {activeTab === 'listings' && (
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-600">
+              <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+                <tr>
+                  <th className="px-4 py-3">Dish / Category</th>
+                  <th className="px-4 py-3">Donor</th>
+                  <th className="px-4 py-3">Weight</th>
+                  <th className="px-4 py-3">City</th>
+                  <th className="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-medium">
+                {donations.map((d) => (
+                  <tr key={d.id} className="hover:bg-slate-50/80">
+                    <td className="px-4 py-3">
+                      <p className="font-bold text-slate-900">{d.food_name}</p>
+                      <span className="text-[10px] text-emerald-600 font-semibold">{d.category}</span>
+                    </td>
+                    <td className="px-4 py-3">{d.donor_name}</td>
+                    <td className="px-4 py-3 font-semibold text-slate-800">{d.estimated_weight_kg} kg</td>
+                    <td className="px-4 py-3">{d.city}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={d.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
