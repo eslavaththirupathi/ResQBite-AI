@@ -1,43 +1,43 @@
-# 🍲 ResQBite AI
-### *Smart Food Rescue, Powered by AI*
+# 🍲 ResQBite
+### *Smart & Direct Surplus Food Rescue Network*
 
-> **Our Motive:** No fresh food should go to waste when someone is going hungry. We use simple AI technology to connect people with extra food to local NGOs in real-time.
-
----
-
-## 🌟 Why ResQBite AI Matters
-
-Every single day, tons of good, delicious food from events, parties, and restaurants gets thrown away just because connecting with local shelters takes too long. 
-
-**ResQBite AI changes that in seconds:**
-* 📸 **Snap a Photo:** Upload a quick photo of surplus food.
-* 🤖 **AI Quality Check:** Our AI double-checks if the food is fresh, safe, and packaged properly.
-* 🚚 **Fast NGO Pickup:** nearby verified NGOs get an instant alert to claim and pick up the food!
+> **Our Mission:** Eliminate edible food waste by instantly connecting extra food from events, restaurants, and caterers directly with verified local NGO networks.
 
 ---
 
-## 🎨 What Makes It Special?
+## 🌟 Why ResQBite Matters
 
-* 🟢 **Instant Freshness Rating:** Gives a simple score from **0 to 100** so NGOs know the food is safe to eat.
-* 🛡️ **Non-Food Filter:** Prevents mistakes by rejecting pictures of non-food items (like boxes or tools).
-* 📍 **Smart NGO Matching:** Finds the closest local team so food arrives warm and fast.
-* 🌍 **Real Earth Impact:** Tracks how many **meals saved**, **$CO_2$ reduced**, and **water protected**!
+Every single day, tons of fresh, edible food from parties, events, and commercial kitchens are thrown away simply because connecting with nearby social workers takes too long. 
 
----
-
-## 🛠️ Built With
-
-* 💻 **Frontend:** React + Vite + Tailwind CSS *(Fast, smooth & responsive)*
-* ⚙️ **Backend:** Node.js + Express *(Simple & reliable)*
-* 🧠 **AI Brain:** Google Gemini Vision *(Smart visual inspection)*
+**ResQBite streamlines the rescue process in 4 simple steps:**
+1. 📝 **Categorize & List:** Donors select food categories (Curry, Rice, Bakery, Mixed Meals) and input estimated weights/servings.
+2. 📢 **Live Broadcast:** The surplus listing is immediately published to the local NGO network feed.
+3. 🚚 **Single-Click Claim:** Nearby verified NGOs claim the batch and dispatch pickup vehicles.
+4. 🌍 **Direct Impact:** Food is collected, verified on-site, and served safely to local beneficiaries.
 
 ---
 
-## ⚡ Quick Setup Guide
+## 🎨 Key Features
 
-### 1️⃣ Get the Backend Running
+* 📍 **Category-Wise Listing:** Fast, simple input forms tailored for caterers and event hosts.
+* ⚡ **Live NGO Rescue Feed:** Real-time search, city filters, and category tabs for quick navigation.
+* 🚨 **Urgent Pickup Badging:** Clear visual indicators for time-sensitive meal batches (< 2 hours remaining).
+* 📊 **Impact Analytics & Audit Logs:** System-wide tracking of **food rescued (kg)**, **meals served**, and **CO₂ avoided**.
+
+---
+
+## 🛠️ Tech Stack
+
+* 💻 **Frontend:** React 19 + Vite + Tailwind CSS v4
+* ⚙️ **Backend:** Node.js + Express REST API
+* 🎨 **Icons & UI:** Lucide React
+
+---
+
+## ⚡ Quick Start Guide
+
+### 1️⃣ Run the Backend
 ```bash
 cd backend
 npm install
-# Add your GEMINI_API_KEY in backend/.env
 npm run dev
